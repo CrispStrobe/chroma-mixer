@@ -84,8 +84,8 @@
             body { padding: 15px 10px; }
             h1 { font-size: 2.8rem; }
             .panel { padding: 25px 15px; }
-            .mode-switch { flex-direction: column; max-width: 100%; border-radius: 16px; }
-            .switch-btn { padding: 12px; font-size: 1rem; }
+            .mode-switch { flex-direction: row; flex-wrap: wrap; border-radius: 16px; }
+            .switch-btn { flex: 1 1 45%; margin: 2px; padding: 10px; font-size: 0.9rem; }
             .recipe-box { padding: 15px; }
             .color-display { height: 120px; }
         }
@@ -129,7 +129,6 @@
             padding: 5px;
             margin-bottom: 10px;
             width: 100%;
-            max-width: 380px;
             position: relative;
         }
         
@@ -137,9 +136,9 @@
             flex: 1;
             background: transparent;
             color: var(--text-muted);
-            padding: 8px 12px;
+            padding: 8px 8px;
             border-radius: 15px;
-            font-size: 0.9em;
+            font-size: 0.85em;
             font-weight: 600;
             transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
             text-align: center;
@@ -233,10 +232,15 @@
             width: 100%;
             touch-action: manipulation;
             font-size: 0.95rem;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
         }
 
         button:active {
             transform: scale(0.95);
+        }
+
+        button:hover {
+            box-shadow: 0 6px 20px rgba(0,0,0,0.4);
         }
 
         /* Tooltip System */
@@ -304,38 +308,17 @@
             pointer-events: none;
         }
 
-        /* Color Buttons */
-        .btn-r { background: linear-gradient(135deg, #ef4444, #b91c1c); color: white; box-shadow: 0 4px 15px rgba(239, 68, 68, 0.2); }
-        .btn-g { background: linear-gradient(135deg, #22c55e, #15803d); color: white; box-shadow: 0 4px 15px rgba(34, 197, 94, 0.2); }
-        .btn-b { background: linear-gradient(135deg, #3b82f6, #1d4ed8); color: white; box-shadow: 0 4px 15px rgba(59, 130, 246, 0.2); }
-        
-        .btn-c { background: linear-gradient(135deg, #06b6d4, #0891b2); color: white; box-shadow: 0 4px 15px rgba(6, 182, 212, 0.2); }
-        .btn-m { background: linear-gradient(135deg, #d946ef, #a21caf); color: white; box-shadow: 0 4px 15px rgba(217, 70, 239, 0.2); }
-        .btn-y { background: linear-gradient(135deg, #eab308, #a16207); color: white; box-shadow: 0 4px 15px rgba(234, 179, 8, 0.2); }
-        
-        /* Optional Colors */
-        .btn-w { background: linear-gradient(135deg, #ffffff, #e2e8f0); color: #0f1115; box-shadow: 0 4px 15px rgba(255, 255, 255, 0.1); }
-        .btn-bk { background: linear-gradient(135deg, #27272a, #000000); color: white; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3); }
-
-        .btn-r:hover { box-shadow: 0 6px 20px rgba(239, 68, 68, 0.4); }
-        .btn-g:hover { box-shadow: 0 6px 20px rgba(34, 197, 94, 0.4); }
-        .btn-b:hover { box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4); }
-        .btn-c:hover { box-shadow: 0 6px 20px rgba(6, 182, 212, 0.4); }
-        .btn-m:hover { box-shadow: 0 6px 20px rgba(217, 70, 239, 0.4); }
-        .btn-y:hover { box-shadow: 0 6px 20px rgba(234, 179, 8, 0.4); }
-        .btn-w:hover { box-shadow: 0 6px 20px rgba(255, 255, 255, 0.3); }
-        .btn-bk:hover { box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5); }
-
         .btn-reset {
-            background: rgba(255,255,255,0.05);
-            color: var(--text-main);
+            background: rgba(255,255,255,0.05) !important;
+            color: var(--text-main) !important;
             width: 100%;
             margin-top: 20px;
             border: 1px solid rgba(255,255,255,0.1);
             justify-content: center;
+            box-shadow: none !important;
         }
         .btn-reset:hover {
-            background: rgba(255,255,255,0.1);
+            background: rgba(255,255,255,0.1) !important;
         }
 
         .drops-badge {
@@ -495,6 +478,74 @@
     </div>
 
     <script>
+        // --- DATA ARCHITECTURE ---
+        const palettes = {
+            'rgb': [
+                {id: 'r', name: 'Rot', bg: 'linear-gradient(135deg, #ef4444, #b91c1c)', text: 'white'},
+                {id: 'g', name: 'Grün', bg: 'linear-gradient(135deg, #22c55e, #15803d)', text: 'white'},
+                {id: 'b', name: 'Blau', bg: 'linear-gradient(135deg, #3b82f6, #1d4ed8)', text: 'white'},
+                {id: 'w', name: 'Weiß', bg: 'linear-gradient(135deg, #ffffff, #e2e8f0)', text: '#0f1115'},
+                {id: 'bk', name: 'Schwarz', bg: 'linear-gradient(135deg, #27272a, #000000)', text: 'white', op: '-'}
+            ],
+            'cmyk': [
+                {id: 'c', name: 'Cyan', bg: 'linear-gradient(135deg, #06b6d4, #0891b2)', text: 'white'},
+                {id: 'm', name: 'Magenta', bg: 'linear-gradient(135deg, #d946ef, #a21caf)', text: 'white'},
+                {id: 'y', name: 'Gelb', bg: 'linear-gradient(135deg, #eab308, #a16207)', text: 'white'},
+                {id: 'k', name: 'Schwarz', bg: 'linear-gradient(135deg, #27272a, #000000)', text: 'white', op: '+'},
+                {id: 'w', name: 'Weiß', bg: 'linear-gradient(135deg, #ffffff, #e2e8f0)', text: '#0f1115'}
+            ],
+            '6': [
+                {id: 'r', name: 'Rot', bg: 'linear-gradient(135deg, #ef4444, #b91c1c)', text: 'white'},
+                {id: 'o', name: 'Orange', bg: 'linear-gradient(135deg, #f97316, #c2410c)', text: 'white'},
+                {id: 'y', name: 'Gelb', bg: 'linear-gradient(135deg, #eab308, #a16207)', text: '#0f1115'},
+                {id: 'g', name: 'Grün', bg: 'linear-gradient(135deg, #22c55e, #15803d)', text: 'white'},
+                {id: 'b', name: 'Blau', bg: 'linear-gradient(135deg, #3b82f6, #1d4ed8)', text: 'white'},
+                {id: 'v', name: 'Violett', bg: 'linear-gradient(135deg, #8b5cf6, #5b21b6)', text: 'white'},
+                {id: 'w', name: 'Weiß', bg: 'linear-gradient(135deg, #ffffff, #e2e8f0)', text: '#0f1115'},
+                {id: 'bk', name: 'Schwarz', bg: 'linear-gradient(135deg, #27272a, #000000)', text: 'white', op: '-'}
+            ],
+            '12': [
+                {id: 'r', name: 'Rot', bg: '#ef4444', text: 'white'},
+                {id: 'ro', name: 'Rot-Or.', bg: '#ea580c', text: 'white'}, 
+                {id: 'o', name: 'Orange', bg: '#f97316', text: 'white'},
+                {id: 'yo', name: 'Gelb-Or.', bg: '#f59e0b', text: '#0f1115'},
+                {id: 'y', name: 'Gelb', bg: '#eab308', text: '#0f1115'},
+                {id: 'yg', name: 'Gelb-Gr.', bg: '#84cc16', text: '#0f1115'},
+                {id: 'g', name: 'Grün', bg: '#22c55e', text: 'white'},
+                {id: 'bg', name: 'Blau-Gr.', bg: '#14b8a6', text: '#0f1115'},
+                {id: 'c', name: 'Cyan', bg: '#06b6d4', text: 'white'},
+                {id: 'b', name: 'Blau', bg: '#3b82f6', text: 'white'},
+                {id: 'v', name: 'Violett', bg: '#8b5cf6', text: 'white'},
+                {id: 'm', name: 'Magenta', bg: '#d946ef', text: 'white'},
+                {id: 'w', name: 'Weiß', bg: '#ffffff', text: '#0f1115'},
+                {id: 'bk', name: 'Schwarz', bg: '#27272a', text: 'white', op: '-'}
+            ]
+        };
+
+        // Physikalische Emissions/Absorptions-Werte [0..1]
+        const paletteColors = {
+            'r':  [1, 0, 0],
+            'g':  [0, 1, 0],
+            'b':  [0, 0, 1],
+            'c':  [0, 1, 1],
+            'm':  [1, 0, 1],
+            'y':  [1, 1, 0],
+            'o':  [1, 0.5, 0],
+            'v':  [0.5, 0, 1],
+            'ro': [1, 0.25, 0],
+            'yo': [1, 0.75, 0],
+            'yg': [0.5, 1, 0],
+            'bg': [0, 1, 0.5],
+            'k':  [0, 0, 0],
+            'bk': [0, 0, 0],
+            'w':  [1, 1, 1]
+        };
+
+        const panels = {
+            1: { medium: 'licht', farben: 'rgb',  val: {r:0, g:0, b:0},       drops: {} },
+            2: { medium: 'lack',  farben: 'cmyk', val: {r:255, g:255, b:255}, drops: {} }
+        };
+
         // --- RIPPLE EFFECT ---
         function createRipple(event) {
             const button = event.currentTarget;
@@ -510,7 +561,6 @@
             const radius = diameter / 2;
             
             const rect = button.getBoundingClientRect();
-            // Fallback for touch events if clientX is missing
             const x = event.clientX !== undefined ? event.clientX : (event.touches ? event.touches[0].clientX : rect.left + radius);
             const y = event.clientY !== undefined ? event.clientY : (event.touches ? event.touches[0].clientY : rect.top + radius);
             
@@ -526,35 +576,6 @@
             rippleContainer.appendChild(circle);
         }
 
-        // --- APP STATE ---
-        const panels = {
-            1: { medium: 'licht', farben: 'rgb',  val: {r:0, g:0, b:0},       drops: {r:0, g:0, b:0, c:0, m:0, y:0, k:0, w:0, bk:0} },
-            2: { medium: 'lack',  farben: 'cmyk', val: {r:255, g:255, b:255}, drops: {r:0, g:0, b:0, c:0, m:0, y:0, k:0, w:0, bk:0} }
-        };
-
-        const tooltipTexts = {
-            'licht': {
-                'r': 'Fügt rotes Licht hinzu.',
-                'g': 'Fügt grünes Licht hinzu.',
-                'b': 'Fügt blaues Licht hinzu.',
-                'c': 'Cyan-Licht besteht aus Grün + Blau. Fügt beides hinzu.',
-                'm': 'Magenta-Licht besteht aus Rot + Blau. Fügt beides hinzu.',
-                'y': 'Gelbes Licht besteht aus Rot + Grün. Fügt beides hinzu.',
-                'w': 'Fügt alle Spektren hinzu (Licht wird heller).',
-                'k': 'Entzieht allen Spektren Licht (dimmt).'
-            },
-            'lack': {
-                'r': 'Reflektiert Rot, absorbiert aber Grün und Blau.',
-                'g': 'Reflektiert Grün, absorbiert aber Rot und Blau.',
-                'b': 'Reflektiert Blau, absorbiert aber Rot und Grün.',
-                'c': 'Cyan-Lack absorbiert rotes Licht.',
-                'm': 'Magenta-Lack absorbiert grünes Licht.',
-                'y': 'Gelber Lack absorbiert blaues Licht.',
-                'w': 'Verdünnt Pigmente (reflektiert Spektren, wird heller).',
-                'k': 'Schwarze Farbe absorbiert alle Lichtspektren stark.'
-            }
-        };
-
         // --- UI INJECTION ---
         function renderPanels() {
             const container = document.getElementById('mixers-container');
@@ -569,8 +590,10 @@
                         </div>
                         
                         <div class="mode-switch" style="margin-bottom: 20px;">
-                            <button id="p${id}-farb-rgb" class="switch-btn" onclick="setFarben(${id}, 'rgb')">RGB-Farben</button>
-                            <button id="p${id}-farb-cmyk" class="switch-btn" onclick="setFarben(${id}, 'cmyk')">CMYK-Farben</button>
+                            <button id="p${id}-farb-rgb" class="switch-btn" onclick="setFarben(${id}, 'rgb')">RGB</button>
+                            <button id="p${id}-farb-cmyk" class="switch-btn" onclick="setFarben(${id}, 'cmyk')">CMYK</button>
+                            <button id="p${id}-farb-6" class="switch-btn" onclick="setFarben(${id}, '6')">6-Farb</button>
+                            <button id="p${id}-farb-12" class="switch-btn" onclick="setFarben(${id}, '12')">12-Farb</button>
                         </div>
                     </div>
                     
@@ -583,77 +606,106 @@
                         <span id="p${id}-val">RGB(0, 0, 0)</span>
                     </div>
                     
-                    <!-- RGB Buttons -->
-                    <div id="p${id}-rgb-buttons" class="button-group" style="display:none;">
-                        <button id="p${id}-btn-r" class="btn-r" onclick="mix(${id}, 'r', event)" data-tooltip="">+ Rot <span id="p${id}-drop-r" class="drops-badge">0</span></button>
-                        <button id="p${id}-btn-g" class="btn-g" onclick="mix(${id}, 'g', event)" data-tooltip="">+ Grün <span id="p${id}-drop-g" class="drops-badge">0</span></button>
-                        <button id="p${id}-btn-b" class="btn-b" onclick="mix(${id}, 'b', event)" data-tooltip="">+ Blau <span id="p${id}-drop-b" class="drops-badge">0</span></button>
-                        <button id="p${id}-btn-w-rgb" class="btn-w" onclick="mix(${id}, 'w', event)" data-tooltip="">+ Weiß <span id="p${id}-drop-w-rgb" class="drops-badge badge-dark">0</span></button>
-                        <button id="p${id}-btn-bk" class="btn-bk" onclick="mix(${id}, 'bk', event)" data-tooltip="">- Schwarz <span id="p${id}-drop-bk" class="drops-badge">0</span></button>
-                    </div>
-
-                    <!-- CMYK Buttons -->
-                    <div id="p${id}-cmyk-buttons" class="button-group" style="display:none;">
-                        <button id="p${id}-btn-c" class="btn-c" onclick="mix(${id}, 'c', event)" data-tooltip="">+ Cyan <span id="p${id}-drop-c" class="drops-badge">0</span></button>
-                        <button id="p${id}-btn-m" class="btn-m" onclick="mix(${id}, 'm', event)" data-tooltip="">+ Magenta <span id="p${id}-drop-m" class="drops-badge">0</span></button>
-                        <button id="p${id}-btn-y" class="btn-y" onclick="mix(${id}, 'y', event)" data-tooltip="">+ Gelb <span id="p${id}-drop-y" class="drops-badge">0</span></button>
-                        <button id="p${id}-btn-k" class="btn-k" onclick="mix(${id}, 'k', event)" data-tooltip="">+ Schwarz <span id="p${id}-drop-k" class="drops-badge">0</span></button>
-                        <button id="p${id}-btn-w-cmyk" class="btn-w" onclick="mix(${id}, 'w', event)" data-tooltip="">+ Weiß <span id="p${id}-drop-w-cmyk" class="drops-badge badge-dark">0</span></button>
-                    </div>
+                    <div id="p${id}-buttons-container" class="button-group"></div>
                     
                     <div style="display: flex; margin-top: 15px; width: 100%;">
                         <button class="btn-reset" onclick="resetPanel(${id}, event)">Zurücksetzen</button>
                     </div>
                 </div>
             `).join('');
+            
+            renderButtons(1);
+            renderButtons(2);
+        }
+        
+        function renderButtons(id) {
+            const p = panels[id];
+            const palette = palettes[p.farben];
+            const container = document.getElementById(`p${id}-buttons-container`);
+            
+            container.innerHTML = palette.map(color => {
+                const op = color.op || '+';
+                const dropCount = p.drops[color.id] || 0;
+                const badgeClass = color.id === 'w' || color.text === '#0f1115' ? 'badge-dark' : '';
+                return `
+                    <button style="background: ${color.bg}; color: ${color.text};" 
+                            onclick="mix(${id}, '${color.id}', event)" 
+                            data-tooltip="${getTooltip(p.medium, color.id)}">
+                        ${op} ${color.name} <span id="p${id}-drop-${color.id}" class="drops-badge ${badgeClass}">${dropCount}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function getTooltip(medium, id) {
+            if (id === 'w') return medium === 'licht' ? 'Fügt alle Spektren hinzu (wird heller).' : 'Verdünnt Pigmente (reflektiert mehr Licht).';
+            if (id === 'bk' || id === 'k') return medium === 'licht' ? 'Entzieht Licht (dimmt alle Spektren).' : 'Schwarzes Pigment absorbiert alles Licht.';
+            
+            const c = paletteColors[id];
+            
+            if (medium === 'licht') {
+                let parts = [];
+                if (c[0] > 0) parts.push('Rot');
+                if (c[1] > 0) parts.push('Grün');
+                if (c[2] > 0) parts.push('Blau');
+                return `Fügt Licht hinzu: ${parts.join(', ')}.`;
+            } else {
+                let absorbs = [];
+                if (c[0] < 1) absorbs.push('Rot');
+                if (c[1] < 1) absorbs.push('Grün');
+                if (c[2] < 1) absorbs.push('Blau');
+                return `Pigment absorbiert (schluckt): ${absorbs.join(', ')}.`;
+            }
         }
 
         function setMedium(id, medium) {
             panels[id].medium = medium;
+            renderButtons(id); // Re-render for new tooltips
             resetPanel(id);
         }
 
         function setFarben(id, farben) {
             panels[id].farben = farben;
+            renderButtons(id); // Re-render for new colors
             resetPanel(id);
         }
 
-        // --- PHYSICAL MIXING LOGIK ---
+        // --- ALGORITHMIC PHYSICAL MIXING LOGIC ---
         function mix(id, colorName, event) {
             if(event) createRipple(event);
             const p = panels[id];
             const medium = p.medium;
             const step = 15;
             
-            let oldR = p.val.r, oldG = p.val.g, oldB = p.val.b;
-            let r = oldR, g = oldG, b = oldB;
+            let r = p.val.r, g = p.val.g, b = p.val.b;
+            const c = paletteColors[colorName];
             
             if (medium === 'licht') {
-                if (colorName === 'r') { r += step; }
-                if (colorName === 'g') { g += step; }
-                if (colorName === 'b') { b += step; }
-                if (colorName === 'c') { g += step; b += step; }
-                if (colorName === 'm') { r += step; b += step; }
-                if (colorName === 'y') { r += step; g += step; }
-                if (colorName === 'k' || colorName === 'bk') { r -= step; g -= step; b -= step; }
-                if (colorName === 'w') { r += step; g += step; b += step; }
+                if (colorName === 'k' || colorName === 'bk') {
+                    r -= step; g -= step; b -= step;
+                } else {
+                    r += step * c[0];
+                    g += step * c[1];
+                    b += step * c[2];
+                }
             } else {
-                if (colorName === 'c') { r -= step; }
-                if (colorName === 'm') { g -= step; }
-                if (colorName === 'y') { b -= step; }
-                if (colorName === 'r') { g -= step; b -= step; }
-                if (colorName === 'g') { r -= step; b -= step; }
-                if (colorName === 'b') { r -= step; g -= step; }
-                if (colorName === 'k' || colorName === 'bk') { r -= step; g -= step; b -= step; }
-                if (colorName === 'w') { r += step; g += step; b += step; }
+                if (colorName === 'w') {
+                    r += step; g += step; b += step;
+                } else {
+                    // Absorption is proportional to (1 - Emission)
+                    r -= step * (1 - c[0]);
+                    g -= step * (1 - c[1]);
+                    b -= step * (1 - c[2]);
+                }
             }
             
-            r = Math.max(0, Math.min(255, r));
-            g = Math.max(0, Math.min(255, g));
-            b = Math.max(0, Math.min(255, b));
+            p.val = {
+                r: Math.max(0, Math.min(255, r)),
+                g: Math.max(0, Math.min(255, g)),
+                b: Math.max(0, Math.min(255, b))
+            };
             
-            p.val = {r, g, b};
-            p.drops[colorName]++;
+            p.drops[colorName] = (p.drops[colorName] || 0) + 1;
             
             updateDisplay(id);
         }
@@ -668,14 +720,20 @@
                 p.val = {r: 255, g: 255, b: 255};
             }
             
-            for (let k in p.drops) p.drops[k] = 0;
+            p.drops = {};
             updateDisplay(id);
+            // Refresh badges on reset
+            const palette = palettes[p.farben];
+            palette.forEach(color => {
+                const badge = document.getElementById(`p${id}-drop-${color.id}`);
+                if(badge) badge.innerText = "0";
+            });
         }
 
         function updateDisplay(id) {
             const p = panels[id];
             const r = p.val.r, g = p.val.g, b = p.val.b;
-            const hex = rgbToHex(r, g, b);
+            const hex = rgbToHex(Math.round(r), Math.round(g), Math.round(b));
             
             // Display & Shadow
             const display = document.getElementById(`p${id}-display`);
@@ -689,56 +747,28 @@
             
             // Readout
             document.getElementById(`p${id}-hex`).innerHTML = `<strong>${hex}</strong>`;
-            document.getElementById(`p${id}-val`).innerText = `RGB(${r}, ${g}, ${b})`;
+            document.getElementById(`p${id}-val`).innerText = `RGB(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`;
             
             // Subtitle
             let sub = "";
-            if(p.medium === 'licht' && p.farben === 'rgb') sub = "Additiv: Start im Dunkeln. Mische RGB-Licht hinzu.";
-            if(p.medium === 'licht' && p.farben === 'cmyk') sub = "Additiv: Start im Dunkeln. Mische Cyan/Magenta/Gelb-Licht hinzu.";
-            if(p.medium === 'lack' && p.farben === 'rgb') sub = "Subtraktiv: Start auf Weiß. Mische RGB-Pigmente (Lack).";
-            if(p.medium === 'lack' && p.farben === 'cmyk') sub = "Subtraktiv: Start auf Weiß. Mische CMYK-Pigmente (Lack).";
+            if(p.medium === 'licht') sub = "Licht (Additiv): Start im Dunkeln. Mische Licht hinzu.";
+            if(p.medium === 'lack') sub = "Lack (Subtraktiv): Start auf Weiß. Mische Pigmente.";
             document.getElementById(`p${id}-subtitle`).innerText = sub;
             
-            // Button groups visibility
-            document.getElementById(`p${id}-rgb-buttons`).style.display = p.farben === 'rgb' ? 'grid' : 'none';
-            document.getElementById(`p${id}-cmyk-buttons`).style.display = p.farben === 'cmyk' ? 'grid' : 'none';
+            // Update Badges dynamically without re-rendering buttons (preserves ripple)
+            const palette = palettes[p.farben];
+            palette.forEach(color => {
+                const badge = document.getElementById(`p${id}-drop-${color.id}`);
+                if(badge) badge.innerText = p.drops[color.id] || 0;
+            });
             
             // Switches active state
             document.getElementById(`p${id}-med-licht`).classList.toggle('active', p.medium === 'licht');
             document.getElementById(`p${id}-med-lack`).classList.toggle('active', p.medium === 'lack');
             document.getElementById(`p${id}-farb-rgb`).classList.toggle('active', p.farben === 'rgb');
             document.getElementById(`p${id}-farb-cmyk`).classList.toggle('active', p.farben === 'cmyk');
-            
-            // Tooltips dynamisch anpassen
-            const tooltips = tooltipTexts[p.medium];
-            if (document.getElementById(`p${id}-btn-r`)) {
-                document.getElementById(`p${id}-btn-r`).setAttribute('data-tooltip', tooltips['r']);
-                document.getElementById(`p${id}-btn-g`).setAttribute('data-tooltip', tooltips['g']);
-                document.getElementById(`p${id}-btn-b`).setAttribute('data-tooltip', tooltips['b']);
-                document.getElementById(`p${id}-btn-w-rgb`).setAttribute('data-tooltip', tooltips['w']);
-                document.getElementById(`p${id}-btn-bk`).setAttribute('data-tooltip', tooltips['k']);
-                
-                document.getElementById(`p${id}-btn-c`).setAttribute('data-tooltip', tooltips['c']);
-                document.getElementById(`p${id}-btn-m`).setAttribute('data-tooltip', tooltips['m']);
-                document.getElementById(`p${id}-btn-y`).setAttribute('data-tooltip', tooltips['y']);
-                document.getElementById(`p${id}-btn-k`).setAttribute('data-tooltip', tooltips['k']);
-                document.getElementById(`p${id}-btn-w-cmyk`).setAttribute('data-tooltip', tooltips['w']);
-            }
-            
-            // Update Badges
-            if (p.farben === 'rgb') {
-                document.getElementById(`p${id}-drop-r`).innerText = p.drops.r;
-                document.getElementById(`p${id}-drop-g`).innerText = p.drops.g;
-                document.getElementById(`p${id}-drop-b`).innerText = p.drops.b;
-                document.getElementById(`p${id}-drop-w-rgb`).innerText = p.drops.w;
-                document.getElementById(`p${id}-drop-bk`).innerText = p.drops.bk;
-            } else {
-                document.getElementById(`p${id}-drop-c`).innerText = p.drops.c;
-                document.getElementById(`p${id}-drop-m`).innerText = p.drops.m;
-                document.getElementById(`p${id}-drop-y`).innerText = p.drops.y;
-                document.getElementById(`p${id}-drop-k`).innerText = p.drops.k;
-                document.getElementById(`p${id}-drop-w-cmyk`).innerText = p.drops.w;
-            }
+            document.getElementById(`p${id}-farb-6`).classList.toggle('active', p.farben === '6');
+            document.getElementById(`p${id}-farb-12`).classList.toggle('active', p.farben === '12');
         }
 
         // --- HILFSFUNKTIONEN ---
