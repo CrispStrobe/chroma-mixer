@@ -512,7 +512,7 @@
                 {id: 'y', name: 'Gelb', bg: '#eab308', text: '#0f1115'},
                 {id: 'yg', name: 'Gelb-Gr.', bg: '#84cc16', text: '#0f1115'},
                 {id: 'g', name: 'Grün', bg: '#22c55e', text: 'white'},
-                {id: 'bg', name: 'Blau-Gr.', bg: '#14b8a6', text: '#0f1115'},
+                {id: 'bg', name: 'Blau-Gr.', bg: '#14b8a6', text: 'white'},
                 {id: 'c', name: 'Cyan', bg: '#06b6d4', text: 'white'},
                 {id: 'b', name: 'Blau', bg: '#3b82f6', text: 'white'},
                 {id: 'v', name: 'Violett', bg: '#8b5cf6', text: 'white'},
@@ -675,38 +675,77 @@
             if(event) createRipple(event);
             const p = panels[id];
             const medium = p.medium;
-            const step = 15;
             
-            let r = p.val.r, g = p.val.g, b = p.val.b;
-            const c = paletteColors[colorName];
-            
-            if (medium === 'licht') {
-                if (colorName === 'k' || colorName === 'bk') {
-                    r -= step; g -= step; b -= step;
-                } else {
-                    r += step * c[0];
-                    g += step * c[1];
-                    b += step * c[2];
-                }
-            } else {
-                if (colorName === 'w') {
-                    r += step; g += step; b += step;
-                } else {
-                    // Absorption is proportional to (1 - Emission)
-                    r -= step * (1 - c[0]);
-                    g -= step * (1 - c[1]);
-                    b -= step * (1 - c[2]);
-                }
-            }
-            
-            p.val = {
-                r: Math.max(0, Math.min(255, r)),
-                g: Math.max(0, Math.min(255, g)),
-                b: Math.max(0, Math.min(255, b))
-            };
-            
+            // Increment drops for the specific color
             p.drops[colorName] = (p.drops[colorName] || 0) + 1;
             
+            let r = 0, g = 0, b = 0;
+            
+            if (medium === 'licht') {
+                // ADDITIVES LICHTMODELL (Akkumulation + Clipping)
+                // Jede Lampe fügt unabhängig Lichtenergie hinzu, bis zur Überbelichtung (255)
+                const step = 15;
+                for (let key in p.drops) {
+                    let count = p.drops[key];
+                    if (count > 0) {
+                        if (key === 'k' || key === 'bk') {
+                            r -= step * count; g -= step * count; b -= step * count;
+                        } else {
+                            const c = paletteColors[key];
+                            r += step * count * c[0];
+                            g += step * count * c[1];
+                            b += step * count * c[2];
+                        }
+                    }
+                }
+                r = Math.max(0, Math.min(255, r));
+                g = Math.max(0, Math.min(255, g));
+                b = Math.max(0, Math.min(255, b));
+            } else {
+                // SUBTRAKTIVES LACKMODELL (Proportionale Pigmentmischung)
+                // Simuliert das Mischen echter flüssiger Farben (Konzentration/Verdünnung)
+                const paperWeight = 5; // Grundweiß des Papiers
+                let totalWeight = paperWeight;
+                
+                let absC = 0, absM = 0, absY = 0;
+                
+                for (let key in p.drops) {
+                    let count = p.drops[key];
+                    if (count > 0) {
+                        totalWeight += count;
+                        
+                        if (key === 'w') {
+                            // Weiß fügt nur "Gewicht" hinzu, aber keine Absorption
+                        } else if (key === 'k' || key === 'bk') {
+                            absC += count * 1;
+                            absM += count * 1;
+                            absY += count * 1;
+                        } else {
+                            const c = paletteColors[key];
+                            // CMY-Absorption der Farbe
+                            absC += count * (1 - c[0]);
+                            absM += count * (1 - c[1]);
+                            absY += count * (1 - c[2]);
+                        }
+                    }
+                }
+                
+                // Gewichteter Durchschnitt der Absorption
+                const avgC = absC / totalWeight;
+                const avgM = absM / totalWeight;
+                const avgY = absY / totalWeight;
+                
+                // Zurückrechnen in RGB-Reflexion
+                r = 255 * (1 - avgC);
+                g = 255 * (1 - avgM);
+                b = 255 * (1 - avgY);
+                
+                r = Math.max(0, Math.min(255, r));
+                g = Math.max(0, Math.min(255, g));
+                b = Math.max(0, Math.min(255, b));
+            }
+            
+            p.val = { r, g, b };
             updateDisplay(id);
         }
 
@@ -722,12 +761,6 @@
             
             p.drops = {};
             updateDisplay(id);
-            // Refresh badges on reset
-            const palette = palettes[p.farben];
-            palette.forEach(color => {
-                const badge = document.getElementById(`p${id}-drop-${color.id}`);
-                if(badge) badge.innerText = "0";
-            });
         }
 
         function updateDisplay(id) {
