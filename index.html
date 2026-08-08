@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Chroma | Premium Farb-Mischlabor</title>
+    <meta name="description" content="Ein interaktives Tool zum Mischen von Licht (RGB) und Lackfarben (CMYK).">
+    <meta name="theme-color" content="#0f1115">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="icon.svg">
+    <link rel="apple-touch-icon" href="icon.svg">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap');
+
+        :root {
+            --bg-dark: #0f1115;
+            --card-bg: rgba(255, 255, 255, 0.03);
+            --card-border: rgba(255, 255, 255, 0.05);
+            --text-main: #f0f0f5;
+            --text-muted: #8b92a5;
+            --accent: #6366f1;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            min-height: 100vh;
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(99, 102, 241, 0.12), transparent 35%),
+                radial-gradient(circle at 85% 30%, rgba(236, 72, 153, 0.12), transparent 35%);
+            background-attachment: fixed;
+            padding: 40px 20px;
+            line-height: 1.6;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        h1 {
+            font-size: 3.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #a8c0ff, #3f2b96);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 5px;
+            letter-spacing: -1px;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 1.2rem;
+            font-weight: 300;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        @media (min-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+        
+        @media (max-width: 600px) {
+            body { padding: 15px 10px; }
+            h1 { font-size: 2.8rem; }
+            .panel { padding: 25px 15px; }
+            .mode-switch { flex-direction: column; max-width: 100%; border-radius: 16px; }
+            .switch-btn { padding: 12px; font-size: 1rem; }
+            .recipe-box { padding: 15px; }
+            .color-display { height: 120px; }
+        }
+
+        /* Glassmorphism Panels */
+        .panel {
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--card-border);
+            border-radius: 24px;
+            padding: 35px 25px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .panel:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 25px 50px rgba(0,0,0,0.3);
+        }
+
+        .panel-header {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 5px;
+        }
+
+        h2 {
+            font-size: 1.8rem;
+            margin-bottom: 15px;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        /* Mode Toggle Switch */
+        .mode-switch {
+            display: flex;
+            background: rgba(0,0,0,0.4);
+            border-radius: 20px;
+            padding: 5px;
+            margin-bottom: 10px;
+            width: 100%;
+            max-width: 380px;
+            position: relative;
+        }
+        
+        .switch-btn {
+            flex: 1;
+            background: transparent;
+            color: var(--text-muted);
+            padding: 8px 12px;
+            border-radius: 15px;
+            font-size: 0.9em;
+            font-weight: 600;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            text-align: center;
+            border: none;
+            cursor: pointer;
+            box-shadow: none;
+            justify-content: center;
+        }
+        
+        .switch-btn.active {
+            background: var(--accent);
+            color: white;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4);
+        }
+
+        .switch-btn:hover:not(.active) {
+            color: white;
+        }
+
+        .subtitle {
+            text-align: center;
+            font-size: 0.9em;
+            color: var(--text-muted);
+            margin-bottom: 25px;
+            min-height: 22px;
+        }
+
+        .color-display {
+            width: 100%;
+            height: 160px;
+            border-radius: 16px;
+            margin-bottom: 25px;
+            transition: background-color 0.4s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.4s ease;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #000;
+        }
+
+        .color-display::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.15) 0%, rgba(255,255,255,0) 50%);
+            pointer-events: none;
+        }
+
+        .readout {
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            background: rgba(0,0,0,0.25);
+            padding: 15px;
+            border-radius: 12px;
+            text-align: center;
+            margin-bottom: 25px;
+            font-size: 0.95em;
+            color: #d1d5db;
+            border: 1px solid rgba(255,255,255,0.05);
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        
+        .readout strong {
+            color: white;
+            font-size: 1.1em;
+            letter-spacing: 1px;
+        }
+
+        .button-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+            gap: 10px;
+            justify-content: center;
+        }
+
+        button {
+            font-family: 'Outfit', sans-serif;
+            padding: 14px 10px;
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            width: 100%;
+            touch-action: manipulation;
+            font-size: 0.95rem;
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        /* Tooltip System */
+        [data-tooltip] {
+            position: relative;
+        }
+        
+        @media (hover: hover) {
+            [data-tooltip]:hover::after {
+                content: attr(data-tooltip);
+                position: absolute;
+                bottom: 120%;
+                left: 50%;
+                transform: translateX(-50%);
+                background: rgba(0, 0, 0, 0.95);
+                color: #fff;
+                padding: 10px 14px;
+                border-radius: 8px;
+                font-size: 0.8rem;
+                font-weight: 400;
+                line-height: 1.4;
+                width: 200px;
+                text-align: center;
+                pointer-events: none;
+                z-index: 100;
+                box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+                opacity: 0;
+                animation: tooltip-fade 0.2s 0.2s forwards;
+            }
+            
+            [data-tooltip]:hover::before {
+                content: '';
+                position: absolute;
+                bottom: 105%;
+                left: 50%;
+                transform: translateX(-50%);
+                border-width: 6px;
+                border-style: solid;
+                border-color: rgba(0, 0, 0, 0.95) transparent transparent transparent;
+                pointer-events: none;
+                z-index: 100;
+                opacity: 0;
+                animation: tooltip-fade 0.2s 0.2s forwards;
+            }
+        }
+
+        @keyframes tooltip-fade {
+            to { opacity: 1; }
+        }
+
+        /* Ripple Container & Effect */
+        .ripple-container {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            overflow: hidden;
+            border-radius: inherit;
+            pointer-events: none;
+        }
+        span.ripple {
+            position: absolute;
+            border-radius: 50%;
+            transform: scale(0);
+            animation: ripple 600ms linear;
+            background-color: rgba(255, 255, 255, 0.4);
+            pointer-events: none;
+        }
+
+        /* Color Buttons */
+        .btn-r { background: linear-gradient(135deg, #ef4444, #b91c1c); color: white; box-shadow: 0 4px 15px rgba(239, 68, 68, 0.2); }
+        .btn-g { background: linear-gradient(135deg, #22c55e, #15803d); color: white; box-shadow: 0 4px 15px rgba(34, 197, 94, 0.2); }
+        .btn-b { background: linear-gradient(135deg, #3b82f6, #1d4ed8); color: white; box-shadow: 0 4px 15px rgba(59, 130, 246, 0.2); }
+        
+        .btn-c { background: linear-gradient(135deg, #06b6d4, #0891b2); color: white; box-shadow: 0 4px 15px rgba(6, 182, 212, 0.2); }
+        .btn-m { background: linear-gradient(135deg, #d946ef, #a21caf); color: white; box-shadow: 0 4px 15px rgba(217, 70, 239, 0.2); }
+        .btn-y { background: linear-gradient(135deg, #eab308, #a16207); color: white; box-shadow: 0 4px 15px rgba(234, 179, 8, 0.2); }
+        
+        /* Optional Colors */
+        .btn-w { background: linear-gradient(135deg, #ffffff, #e2e8f0); color: #0f1115; box-shadow: 0 4px 15px rgba(255, 255, 255, 0.1); }
+        .btn-bk { background: linear-gradient(135deg, #27272a, #000000); color: white; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3); }
+
+        .btn-r:hover { box-shadow: 0 6px 20px rgba(239, 68, 68, 0.4); }
+        .btn-g:hover { box-shadow: 0 6px 20px rgba(34, 197, 94, 0.4); }
+        .btn-b:hover { box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4); }
+        .btn-c:hover { box-shadow: 0 6px 20px rgba(6, 182, 212, 0.4); }
+        .btn-m:hover { box-shadow: 0 6px 20px rgba(217, 70, 239, 0.4); }
+        .btn-y:hover { box-shadow: 0 6px 20px rgba(234, 179, 8, 0.4); }
+        .btn-w:hover { box-shadow: 0 6px 20px rgba(255, 255, 255, 0.3); }
+        .btn-bk:hover { box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5); }
+
+        .btn-reset {
+            background: rgba(255,255,255,0.05);
+            color: var(--text-main);
+            width: 100%;
+            margin-top: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+            justify-content: center;
+        }
+        .btn-reset:hover {
+            background: rgba(255,255,255,0.1);
+        }
+
+        .drops-badge {
+            display: inline-block;
+            background: rgba(0,0,0,0.3);
+            border-radius: 20px;
+            padding: 2px 8px;
+            font-size: 0.85em;
+            margin-left: auto;
+        }
+        
+        .badge-dark {
+            color: white;
+            background: rgba(0,0,0,0.6);
+        }
+
+        /* Recipe Finder Section */
+        .picker-section {
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--card-border);
+            padding: 40px;
+            border-radius: 24px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        
+        @media (max-width: 600px) {
+            .picker-section { padding: 25px 15px; }
+        }
+
+        .color-picker-wrapper {
+            position: relative;
+            width: 100px;
+            height: 100px;
+            margin: 0 auto 30px auto;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 3px solid var(--card-border);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s;
+            box-shadow: 0 10px 30px rgba(255, 136, 0, 0.3);
+            cursor: pointer;
+        }
+
+        .color-picker-wrapper:hover {
+            transform: scale(1.08);
+        }
+
+        input[type="color"] {
+            position: absolute;
+            top: -50px;
+            left: -50px;
+            width: 200px;
+            height: 200px;
+            border: none;
+            cursor: pointer;
+            padding: 0;
+            background: none;
+        }
+
+        .recipe {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+            text-align: left;
+            margin-top: 30px;
+        }
+
+        @media (min-width: 768px) {
+            .recipe {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .recipe-box {
+            background: rgba(0,0,0,0.2);
+            padding: 25px;
+            border-radius: 16px;
+            border: 1px solid rgba(255,255,255,0.05);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .recipe-box h3 {
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 10px;
+            color: #fff;
+        }
+
+        .recipe-box ul {
+            list-style: none;
+            flex-grow: 1;
+        }
+
+        .recipe-box li {
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1rem;
+        }
+        
+        .ingredient-dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            display: inline-block;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+            flex-shrink: 0;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Chroma</h1>
+            <p>Das Premium Farb-Mischlabor</p>
+        </header>
+
+        <div id="mixers-container" class="grid">
+            <!-- Injected via JS -->
+        </div>
+
+        <!-- Reverse Color Picker -->
+        <div class="picker-section">
+            <h2>🔍 Rezept-Finder</h2>
+            <p class="subtitle" style="margin-bottom: 30px;">Wähle einen Wunschfarbton aus und finde heraus, wie man ihn standardmäßig mischt.</p>
+            
+            <div class="color-picker-wrapper" id="picker-wrapper">
+                <input type="color" id="color-picker" value="#ff8800" oninput="calculateRecipe()">
+            </div>
+            
+            <div class="recipe">
+                <div class="recipe-box">
+                    <h3>1. Licht (Additiv) - RGB</h3>
+                    <ul id="recipe-licht-rgb"></ul>
+                </div>
+                <div class="recipe-box">
+                    <h3>2. Lack (Subtraktiv) - CMYK</h3>
+                    <ul id="recipe-lack-cmyk"></ul>
+                </div>
+                <div class="recipe-box">
+                    <h3>3. Licht (Additiv) - CMYK</h3>
+                    <ul id="recipe-licht-cmyk"></ul>
+                </div>
+                <div class="recipe-box">
+                    <h3>4. Lack (Subtraktiv) - RGB</h3>
+                    <ul id="recipe-lack-rgb"></ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- RIPPLE EFFECT ---
+        function createRipple(event) {
+            const button = event.currentTarget;
+            let rippleContainer = button.querySelector('.ripple-container');
+            if (!rippleContainer) {
+                rippleContainer = document.createElement('div');
+                rippleContainer.className = 'ripple-container';
+                button.appendChild(rippleContainer);
+            }
+            
+            const circle = document.createElement("span");
+            const diameter = Math.max(button.clientWidth, button.clientHeight);
+            const radius = diameter / 2;
+            
+            const rect = button.getBoundingClientRect();
+            // Fallback for touch events if clientX is missing
+            const x = event.clientX !== undefined ? event.clientX : (event.touches ? event.touches[0].clientX : rect.left + radius);
+            const y = event.clientY !== undefined ? event.clientY : (event.touches ? event.touches[0].clientY : rect.top + radius);
+            
+            circle.style.width = circle.style.height = `${diameter}px`;
+            circle.style.left = `${x - rect.left - radius}px`;
+            circle.style.top = `${y - rect.top - radius}px`;
+            circle.classList.add("ripple");
+            
+            const existingRipple = rippleContainer.querySelector('.ripple');
+            if (existingRipple) {
+                existingRipple.remove();
+            }
+            rippleContainer.appendChild(circle);
+        }
+
+        // --- APP STATE ---
+        const panels = {
+            1: { medium: 'licht', farben: 'rgb',  val: {r:0, g:0, b:0},       drops: {r:0, g:0, b:0, c:0, m:0, y:0, k:0, w:0, bk:0} },
+            2: { medium: 'lack',  farben: 'cmyk', val: {r:255, g:255, b:255}, drops: {r:0, g:0, b:0, c:0, m:0, y:0, k:0, w:0, bk:0} }
+        };
+
+        const tooltipTexts = {
+            'licht': {
+                'r': 'Fügt rotes Licht hinzu.',
+                'g': 'Fügt grünes Licht hinzu.',
+                'b': 'Fügt blaues Licht hinzu.',
+                'c': 'Cyan-Licht besteht aus Grün + Blau. Fügt beides hinzu.',
+                'm': 'Magenta-Licht besteht aus Rot + Blau. Fügt beides hinzu.',
+                'y': 'Gelbes Licht besteht aus Rot + Grün. Fügt beides hinzu.',
+                'w': 'Fügt alle Spektren hinzu (Licht wird heller).',
+                'k': 'Entzieht allen Spektren Licht (dimmt).'
+            },
+            'lack': {
+                'r': 'Reflektiert Rot, absorbiert aber Grün und Blau.',
+                'g': 'Reflektiert Grün, absorbiert aber Rot und Blau.',
+                'b': 'Reflektiert Blau, absorbiert aber Rot und Grün.',
+                'c': 'Cyan-Lack absorbiert rotes Licht.',
+                'm': 'Magenta-Lack absorbiert grünes Licht.',
+                'y': 'Gelber Lack absorbiert blaues Licht.',
+                'w': 'Verdünnt Pigmente (reflektiert Spektren, wird heller).',
+                'k': 'Schwarze Farbe absorbiert alle Lichtspektren stark.'
+            }
+        };
+
+        // --- UI INJECTION ---
+        function renderPanels() {
+            const container = document.getElementById('mixers-container');
+            container.innerHTML = [1, 2].map(id => `
+                <div class="panel" id="panel-${id}">
+                    <div class="panel-header">
+                        <h2>Mischer ${id}</h2>
+                        
+                        <div class="mode-switch">
+                            <button id="p${id}-med-licht" class="switch-btn" onclick="setMedium(${id}, 'licht')">Licht (Additiv)</button>
+                            <button id="p${id}-med-lack" class="switch-btn" onclick="setMedium(${id}, 'lack')">Lack (Subtraktiv)</button>
+                        </div>
+                        
+                        <div class="mode-switch" style="margin-bottom: 20px;">
+                            <button id="p${id}-farb-rgb" class="switch-btn" onclick="setFarben(${id}, 'rgb')">RGB-Farben</button>
+                            <button id="p${id}-farb-cmyk" class="switch-btn" onclick="setFarben(${id}, 'cmyk')">CMYK-Farben</button>
+                        </div>
+                    </div>
+                    
+                    <p id="p${id}-subtitle" class="subtitle"></p>
+                    
+                    <div id="p${id}-display" class="color-display"></div>
+                    
+                    <div class="readout">
+                        <span id="p${id}-hex"><strong>#000000</strong></span>
+                        <span id="p${id}-val">RGB(0, 0, 0)</span>
+                    </div>
+                    
+                    <!-- RGB Buttons -->
+                    <div id="p${id}-rgb-buttons" class="button-group" style="display:none;">
+                        <button id="p${id}-btn-r" class="btn-r" onclick="mix(${id}, 'r', event)" data-tooltip="">+ Rot <span id="p${id}-drop-r" class="drops-badge">0</span></button>
+                        <button id="p${id}-btn-g" class="btn-g" onclick="mix(${id}, 'g', event)" data-tooltip="">+ Grün <span id="p${id}-drop-g" class="drops-badge">0</span></button>
+                        <button id="p${id}-btn-b" class="btn-b" onclick="mix(${id}, 'b', event)" data-tooltip="">+ Blau <span id="p${id}-drop-b" class="drops-badge">0</span></button>
+                        <button id="p${id}-btn-w-rgb" class="btn-w" onclick="mix(${id}, 'w', event)" data-tooltip="">+ Weiß <span id="p${id}-drop-w-rgb" class="drops-badge badge-dark">0</span></button>
+                        <button id="p${id}-btn-bk" class="btn-bk" onclick="mix(${id}, 'bk', event)" data-tooltip="">- Schwarz <span id="p${id}-drop-bk" class="drops-badge">0</span></button>
+                    </div>
+
+                    <!-- CMYK Buttons -->
+                    <div id="p${id}-cmyk-buttons" class="button-group" style="display:none;">
+                        <button id="p${id}-btn-c" class="btn-c" onclick="mix(${id}, 'c', event)" data-tooltip="">+ Cyan <span id="p${id}-drop-c" class="drops-badge">0</span></button>
+                        <button id="p${id}-btn-m" class="btn-m" onclick="mix(${id}, 'm', event)" data-tooltip="">+ Magenta <span id="p${id}-drop-m" class="drops-badge">0</span></button>
+                        <button id="p${id}-btn-y" class="btn-y" onclick="mix(${id}, 'y', event)" data-tooltip="">+ Gelb <span id="p${id}-drop-y" class="drops-badge">0</span></button>
+                        <button id="p${id}-btn-k" class="btn-k" onclick="mix(${id}, 'k', event)" data-tooltip="">+ Schwarz <span id="p${id}-drop-k" class="drops-badge">0</span></button>
+                        <button id="p${id}-btn-w-cmyk" class="btn-w" onclick="mix(${id}, 'w', event)" data-tooltip="">+ Weiß <span id="p${id}-drop-w-cmyk" class="drops-badge badge-dark">0</span></button>
+                    </div>
+                    
+                    <div style="display: flex; margin-top: 15px; width: 100%;">
+                        <button class="btn-reset" onclick="resetPanel(${id}, event)">Zurücksetzen</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function setMedium(id, medium) {
+            panels[id].medium = medium;
+            resetPanel(id);
+        }
+
+        function setFarben(id, farben) {
+            panels[id].farben = farben;
+            resetPanel(id);
+        }
+
+        // --- PHYSICAL MIXING LOGIK ---
+        function mix(id, colorName, event) {
+            if(event) createRipple(event);
+            const p = panels[id];
+            const medium = p.medium;
+            const step = 15;
+            
+            let oldR = p.val.r, oldG = p.val.g, oldB = p.val.b;
+            let r = oldR, g = oldG, b = oldB;
+            
+            if (medium === 'licht') {
+                if (colorName === 'r') { r += step; }
+                if (colorName === 'g') { g += step; }
+                if (colorName === 'b') { b += step; }
+                if (colorName === 'c') { g += step; b += step; }
+                if (colorName === 'm') { r += step; b += step; }
+                if (colorName === 'y') { r += step; g += step; }
+                if (colorName === 'k' || colorName === 'bk') { r -= step; g -= step; b -= step; }
+                if (colorName === 'w') { r += step; g += step; b += step; }
+            } else {
+                if (colorName === 'c') { r -= step; }
+                if (colorName === 'm') { g -= step; }
+                if (colorName === 'y') { b -= step; }
+                if (colorName === 'r') { g -= step; b -= step; }
+                if (colorName === 'g') { r -= step; b -= step; }
+                if (colorName === 'b') { r -= step; g -= step; }
+                if (colorName === 'k' || colorName === 'bk') { r -= step; g -= step; b -= step; }
+                if (colorName === 'w') { r += step; g += step; b += step; }
+            }
+            
+            r = Math.max(0, Math.min(255, r));
+            g = Math.max(0, Math.min(255, g));
+            b = Math.max(0, Math.min(255, b));
+            
+            p.val = {r, g, b};
+            p.drops[colorName]++;
+            
+            updateDisplay(id);
+        }
+
+        function resetPanel(id, event) {
+            if(event) createRipple(event);
+            const p = panels[id];
+            
+            if (p.medium === 'licht') {
+                p.val = {r: 0, g: 0, b: 0};
+            } else {
+                p.val = {r: 255, g: 255, b: 255};
+            }
+            
+            for (let k in p.drops) p.drops[k] = 0;
+            updateDisplay(id);
+        }
+
+        function updateDisplay(id) {
+            const p = panels[id];
+            const r = p.val.r, g = p.val.g, b = p.val.b;
+            const hex = rgbToHex(r, g, b);
+            
+            // Display & Shadow
+            const display = document.getElementById(`p${id}-display`);
+            display.style.backgroundColor = `rgb(${r}, ${g}, ${b})`;
+            
+            if (p.medium === 'licht') {
+                display.style.boxShadow = `0 10px 30px rgba(${r}, ${g}, ${b}, 0.7)`;
+            } else {
+                display.style.boxShadow = `0 10px 30px rgba(${r}, ${g}, ${b}, 0.2)`;
+            }
+            
+            // Readout
+            document.getElementById(`p${id}-hex`).innerHTML = `<strong>${hex}</strong>`;
+            document.getElementById(`p${id}-val`).innerText = `RGB(${r}, ${g}, ${b})`;
+            
+            // Subtitle
+            let sub = "";
+            if(p.medium === 'licht' && p.farben === 'rgb') sub = "Additiv: Start im Dunkeln. Mische RGB-Licht hinzu.";
+            if(p.medium === 'licht' && p.farben === 'cmyk') sub = "Additiv: Start im Dunkeln. Mische Cyan/Magenta/Gelb-Licht hinzu.";
+            if(p.medium === 'lack' && p.farben === 'rgb') sub = "Subtraktiv: Start auf Weiß. Mische RGB-Pigmente (Lack).";
+            if(p.medium === 'lack' && p.farben === 'cmyk') sub = "Subtraktiv: Start auf Weiß. Mische CMYK-Pigmente (Lack).";
+            document.getElementById(`p${id}-subtitle`).innerText = sub;
+            
+            // Button groups visibility
+            document.getElementById(`p${id}-rgb-buttons`).style.display = p.farben === 'rgb' ? 'grid' : 'none';
+            document.getElementById(`p${id}-cmyk-buttons`).style.display = p.farben === 'cmyk' ? 'grid' : 'none';
+            
+            // Switches active state
+            document.getElementById(`p${id}-med-licht`).classList.toggle('active', p.medium === 'licht');
+            document.getElementById(`p${id}-med-lack`).classList.toggle('active', p.medium === 'lack');
+            document.getElementById(`p${id}-farb-rgb`).classList.toggle('active', p.farben === 'rgb');
+            document.getElementById(`p${id}-farb-cmyk`).classList.toggle('active', p.farben === 'cmyk');
+            
+            // Tooltips dynamisch anpassen
+            const tooltips = tooltipTexts[p.medium];
+            if (document.getElementById(`p${id}-btn-r`)) {
+                document.getElementById(`p${id}-btn-r`).setAttribute('data-tooltip', tooltips['r']);
+                document.getElementById(`p${id}-btn-g`).setAttribute('data-tooltip', tooltips['g']);
+                document.getElementById(`p${id}-btn-b`).setAttribute('data-tooltip', tooltips['b']);
+                document.getElementById(`p${id}-btn-w-rgb`).setAttribute('data-tooltip', tooltips['w']);
+                document.getElementById(`p${id}-btn-bk`).setAttribute('data-tooltip', tooltips['k']);
+                
+                document.getElementById(`p${id}-btn-c`).setAttribute('data-tooltip', tooltips['c']);
+                document.getElementById(`p${id}-btn-m`).setAttribute('data-tooltip', tooltips['m']);
+                document.getElementById(`p${id}-btn-y`).setAttribute('data-tooltip', tooltips['y']);
+                document.getElementById(`p${id}-btn-k`).setAttribute('data-tooltip', tooltips['k']);
+                document.getElementById(`p${id}-btn-w-cmyk`).setAttribute('data-tooltip', tooltips['w']);
+            }
+            
+            // Update Badges
+            if (p.farben === 'rgb') {
+                document.getElementById(`p${id}-drop-r`).innerText = p.drops.r;
+                document.getElementById(`p${id}-drop-g`).innerText = p.drops.g;
+                document.getElementById(`p${id}-drop-b`).innerText = p.drops.b;
+                document.getElementById(`p${id}-drop-w-rgb`).innerText = p.drops.w;
+                document.getElementById(`p${id}-drop-bk`).innerText = p.drops.bk;
+            } else {
+                document.getElementById(`p${id}-drop-c`).innerText = p.drops.c;
+                document.getElementById(`p${id}-drop-m`).innerText = p.drops.m;
+                document.getElementById(`p${id}-drop-y`).innerText = p.drops.y;
+                document.getElementById(`p${id}-drop-k`).innerText = p.drops.k;
+                document.getElementById(`p${id}-drop-w-cmyk`).innerText = p.drops.w;
+            }
+        }
+
+        // --- HILFSFUNKTIONEN ---
+        function rgbToHex(r, g, b) {
+            return "#" + (1 << 24 | r << 16 | g << 8 | b).toString(16).slice(1).toUpperCase();
+        }
+
+        function hexToRgb(hex) {
+            const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+            return result ? { r: parseInt(result[1], 16), g: parseInt(result[2], 16), b: parseInt(result[3], 16) } : null;
+        }
+
+        // --- REVERSE REZEPT-FINDER ---
+        function calculateRecipe() {
+            const hex = document.getElementById('color-picker').value;
+            const rgb = hexToRgb(hex);
+            
+            document.getElementById('picker-wrapper').style.boxShadow = `0 10px 30px rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.5)`;
+            
+            const rT = rgb.r;
+            const gT = rgb.g;
+            const bT = rgb.b;
+            
+            // --- 1. Licht-RGB ---
+            const rLicht = Math.round(rT / 15);
+            const gLicht = Math.round(gT / 15);
+            const bLicht = Math.round(bT / 15);
+            document.getElementById('recipe-licht-rgb').innerHTML = `
+                <li><span class="ingredient-dot" style="background:#ef4444"></span> <b>Rot:</b> ${rLicht} Klicks</li>
+                <li><span class="ingredient-dot" style="background:#22c55e"></span> <b>Grün:</b> ${gLicht} Klicks</li>
+                <li><span class="ingredient-dot" style="background:#3b82f6"></span> <b>Blau:</b> ${bLicht} Klicks</li>
+            `;
+
+            // --- 2. Lack-CMYK ---
+            const absR = 255 - rT;
+            const absG = 255 - gT;
+            const absB = 255 - bT;
+            const kLackCmyk = Math.min(absR, absG, absB);
+            const cLack = Math.round((absR - kLackCmyk) / 15);
+            const mLack = Math.round((absG - kLackCmyk) / 15);
+            const yLack = Math.round((absB - kLackCmyk) / 15);
+            const kLack = Math.round(kLackCmyk / 15);
+            document.getElementById('recipe-lack-cmyk').innerHTML = `
+                <li><span class="ingredient-dot" style="background:#06b6d4"></span> <b>Cyan:</b> ${cLack} Tropfen</li>
+                <li><span class="ingredient-dot" style="background:#d946ef"></span> <b>Magenta:</b> ${mLack} Tropfen</li>
+                <li><span class="ingredient-dot" style="background:#eab308"></span> <b>Gelb:</b> ${yLack} Tropfen</li>
+                <li><span class="ingredient-dot" style="background:#3f3f46"></span> <b>Schwarz:</b> ${kLack} Tropfen</li>
+            `;
+
+            // --- 3. Licht-CMYK ---
+            const Rp = rT / 15;
+            const Gp = gT / 15;
+            const Bp = bT / 15;
+            let cLichtCmyk = (Gp + Bp - Rp) / 2;
+            let mLichtCmyk = (Rp + Bp - Gp) / 2;
+            let yLichtCmyk = (Rp + Gp - Bp) / 2;
+            let warnLichtCmyk = "";
+            if (cLichtCmyk < 0 || mLichtCmyk < 0 || yLichtCmyk < 0) {
+                warnLichtCmyk = `<small style="color:#ef4444;margin-top:10px;">⚠️ Unmöglich perfekt zu mischen. Diese Farbe liegt außerhalb des CMYK-Licht Farbraums.</small>`;
+                cLichtCmyk = Math.max(0, cLichtCmyk);
+                mLichtCmyk = Math.max(0, mLichtCmyk);
+                yLichtCmyk = Math.max(0, yLichtCmyk);
+            }
+            document.getElementById('recipe-licht-cmyk').innerHTML = `
+                <li><span class="ingredient-dot" style="background:#06b6d4"></span> <b>Cyan:</b> ${Math.round(cLichtCmyk)} Klicks</li>
+                <li><span class="ingredient-dot" style="background:#d946ef"></span> <b>Magenta:</b> ${Math.round(mLichtCmyk)} Klicks</li>
+                <li><span class="ingredient-dot" style="background:#eab308"></span> <b>Gelb:</b> ${Math.round(yLichtCmyk)} Klicks</li>
+                ${warnLichtCmyk}
+            `;
+
+            // --- 4. Lack-RGB ---
+            const absRp = absR / 15;
+            const absGp = absG / 15;
+            const absBp = absB / 15;
+            let rLackRgb = (absGp + absBp - absRp) / 2;
+            let gLackRgb = (absRp + absBp - absGp) / 2;
+            let bLackRgb = (absRp + absGp - absBp) / 2;
+            let warnLackRgb = "";
+            if (rLackRgb < 0 || gLackRgb < 0 || bLackRgb < 0) {
+                warnLackRgb = `<small style="color:#ef4444;margin-top:10px;">⚠️ Unmöglich perfekt zu mischen. Diese Farbe liegt außerhalb des RGB-Lack Farbraums.</small>`;
+                rLackRgb = Math.max(0, rLackRgb);
+                gLackRgb = Math.max(0, gLackRgb);
+                bLackRgb = Math.max(0, bLackRgb);
+            }
+            document.getElementById('recipe-lack-rgb').innerHTML = `
+                <li><span class="ingredient-dot" style="background:#ef4444"></span> <b>Rot:</b> ${Math.round(rLackRgb)} Tropfen</li>
+                <li><span class="ingredient-dot" style="background:#22c55e"></span> <b>Grün:</b> ${Math.round(gLackRgb)} Tropfen</li>
+                <li><span class="ingredient-dot" style="background:#3b82f6"></span> <b>Blau:</b> ${Math.round(bLackRgb)} Tropfen</li>
+                ${warnLackRgb}
+            `;
+        }
+
+        // Initialisierung
+        window.onload = () => {
+            renderPanels();
+            updateDisplay(1);
+            updateDisplay(2);
+            calculateRecipe();
+        };
+
+        // PWA Service Worker Registration
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch(err => console.error("SW failed", err));
+            });
+        }
+    </script>
+</body>
+</html>
