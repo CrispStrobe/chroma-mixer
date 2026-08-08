@@ -701,9 +701,9 @@
                 g = Math.max(0, Math.min(255, g));
                 b = Math.max(0, Math.min(255, b));
             } else {
-                // SUBTRAKTIVES LACKMODELL (Proportionale Pigmentmischung + Färbekraft)
-                // Simuliert echte physikalische Absorption (Kubelka-Munk Approximation)
-                const paperWeight = 4; // Grundweiß des Papiers
+                // SUBTRAKTIVES LACKMODELL (Deckende Pigmente / Volumen-Mischung)
+                // Opaque Farben überdecken geringe Spuren anderer Farben exponentiell (Massen-Volumen)
+                const paperWeight = 10; // Basis-Gewicht der weißen Leinwand
                 let totalWeight = paperWeight;
                 
                 let absC = 0, absM = 0, absY = 0;
@@ -711,14 +711,17 @@
                 for (let key in p.drops) {
                     let count = p.drops[key];
                     if (count > 0) {
-                        let weight = count;
+                        // Der Clou: Quadrieren der Tropfen simuliert deckendes Volumen!
+                        // Große Mengen einer Farbe "begraben" kleine Spuren anderer Farben unter sich.
+                        let volume = Math.pow(count, 2);
+                        let weight = 0;
                         
                         if (key === 'w') {
-                            // Weiß fügt nur Gewicht hinzu (verdünnt die anderen)
+                            weight = volume * 1;
                             totalWeight += weight;
                         } else if (key === 'k' || key === 'bk') {
-                            // Schwarz hat extreme Färbekraft (Tinting Strength)
-                            weight = count * 4;
+                            // Schwarz ist extrem färbend
+                            weight = volume * 4;
                             totalWeight += weight;
                             absC += weight * 1;
                             absM += weight * 1;
@@ -729,11 +732,11 @@
                             const colorAbsM = 1 - c[1];
                             const colorAbsY = 1 - c[2];
                             
-                            // Dunklere Pigmente färben viel stärker als helle!
+                            // Dunklere Pigmente färben viel stärker als helle
                             const darkness = colorAbsC + colorAbsM + colorAbsY; 
-                            const tintStrength = 1 + darkness; // z.B. Gelb=2, Rot=3
+                            const tintStrength = 1 + darkness; 
                             
-                            weight = count * tintStrength;
+                            weight = volume * tintStrength;
                             totalWeight += weight;
                             
                             absC += weight * colorAbsC;
