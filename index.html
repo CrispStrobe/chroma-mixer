@@ -683,7 +683,6 @@
             
             if (medium === 'licht') {
                 // ADDITIVES LICHTMODELL (Akkumulation + Clipping)
-                // Jede Lampe fügt unabhängig Lichtenergie hinzu, bis zur Überbelichtung (255)
                 const step = 15;
                 for (let key in p.drops) {
                     let count = p.drops[key];
@@ -702,9 +701,9 @@
                 g = Math.max(0, Math.min(255, g));
                 b = Math.max(0, Math.min(255, b));
             } else {
-                // SUBTRAKTIVES LACKMODELL (Proportionale Pigmentmischung)
-                // Simuliert das Mischen echter flüssiger Farben (Konzentration/Verdünnung)
-                const paperWeight = 5; // Grundweiß des Papiers
+                // SUBTRAKTIVES LACKMODELL (Proportionale Pigmentmischung + Färbekraft)
+                // Simuliert echte physikalische Absorption (Kubelka-Munk Approximation)
+                const paperWeight = 4; // Grundweiß des Papiers
                 let totalWeight = paperWeight;
                 
                 let absC = 0, absM = 0, absY = 0;
@@ -712,20 +711,34 @@
                 for (let key in p.drops) {
                     let count = p.drops[key];
                     if (count > 0) {
-                        totalWeight += count;
+                        let weight = count;
                         
                         if (key === 'w') {
-                            // Weiß fügt nur "Gewicht" hinzu, aber keine Absorption
+                            // Weiß fügt nur Gewicht hinzu (verdünnt die anderen)
+                            totalWeight += weight;
                         } else if (key === 'k' || key === 'bk') {
-                            absC += count * 1;
-                            absM += count * 1;
-                            absY += count * 1;
+                            // Schwarz hat extreme Färbekraft (Tinting Strength)
+                            weight = count * 4;
+                            totalWeight += weight;
+                            absC += weight * 1;
+                            absM += weight * 1;
+                            absY += weight * 1;
                         } else {
                             const c = paletteColors[key];
-                            // CMY-Absorption der Farbe
-                            absC += count * (1 - c[0]);
-                            absM += count * (1 - c[1]);
-                            absY += count * (1 - c[2]);
+                            const colorAbsC = 1 - c[0];
+                            const colorAbsM = 1 - c[1];
+                            const colorAbsY = 1 - c[2];
+                            
+                            // Dunklere Pigmente färben viel stärker als helle!
+                            const darkness = colorAbsC + colorAbsM + colorAbsY; 
+                            const tintStrength = 1 + darkness; // z.B. Gelb=2, Rot=3
+                            
+                            weight = count * tintStrength;
+                            totalWeight += weight;
+                            
+                            absC += weight * colorAbsC;
+                            absM += weight * colorAbsM;
+                            absY += weight * colorAbsY;
                         }
                     }
                 }
@@ -735,10 +748,11 @@
                 const avgM = absM / totalWeight;
                 const avgY = absY / totalWeight;
                 
-                // Zurückrechnen in RGB-Reflexion
-                r = 255 * (1 - avgC);
-                g = 255 * (1 - avgM);
-                b = 255 * (1 - avgY);
+                // Exponentielle Reflexion (approx. Beer-Lambert)
+                const k = 2.5;
+                r = 255 * Math.pow(1 - avgC, k);
+                g = 255 * Math.pow(1 - avgM, k);
+                b = 255 * Math.pow(1 - avgY, k);
                 
                 r = Math.max(0, Math.min(255, r));
                 g = Math.max(0, Math.min(255, g));
